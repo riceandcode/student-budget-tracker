@@ -47,9 +47,9 @@ import { useState, useEffect } from 'react';
       if (desc?.trim() && amtStr?.trim()) {
         const amount = Number(amtStr);
         if (Number.isFinite(amount) && amount !== 0) {
-          setTransactions([...transactions, {
+          setTransactions(previous => [...previous, {
             id: Date.now(),
-            date: new Date().toISOString().split('T')[0],
+            date: new Date().toLocaleDateString('sv-SE'),
             desc: desc.trim(),
             amount
           }]);
@@ -60,8 +60,7 @@ import { useState, useEffect } from 'react';
     return (
       <div className="min-h-screen p-8 text-notion-text font-serif">
         <header className="mb-12">
-          <h1 className="text-4xl text-black font-bold mb-2">Student
-  Budget Tracker</h1>
+          <h1 className="text-4xl text-black font-bold mb-2">SpendWise</h1>
           <p className="text-sm">{new
   Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric'
   })}</p>
@@ -109,9 +108,11 @@ import { useState, useEffect } from 'react';
                     <th className="pb-2">Date</th>
                     <th className="pb-2">Description</th>
                     <th className="pb-2">Amount</th>
+                    <th className="pb-2">Action</th>
                   </tr>
                 </thead>
                 <tbody>
+                  {transactions.length === 0 && <tr><td colSpan={4} className="py-4">No transactions yet.</td></tr>}
                   {transactions.map(t => (
                     <tr key={t.id} className="border-b
   border-notion-border last:border-0 hover:bg-gray-50">
@@ -121,6 +122,7 @@ import { useState, useEffect } from 'react';
   'text-expense-red' : 'text-allowance-green'}`}>
                         {t.amount > 0 ? '+' : ''}{t.amount}
                       </td>
+                      <td><button type="button" onClick={() => { if (confirm('Delete this transaction?')) setTransactions(previous => previous.filter(item => item.id !== t.id)); }}>Delete</button></td>
                     </tr>
                   ))}
                 </tbody>
