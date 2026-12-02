@@ -9,44 +9,48 @@ import { useState, useEffect } from 'react';
   }
 
   export default function App() {
-    const [allowance, setAllowance] = useState<number>(0);
-    const [transactions, setTransactions] =
-  useState<Transaction[]>([]);
-
-    useEffect(() => {
-      const saved = localStorage.getItem('budget-data');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        setAllowance(parsed.allowance || 0);
-        setTransactions(parsed.transactions || []);
+    const [initial] = useState(() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('budget-data') || '{}');
+        return {
+          allowance: typeof saved.allowance === 'number' && Number.isFinite(saved.allowance) ? saved.allowance : 0,
+          transactions: Array.isArray(saved.transactions) ? saved.transactions.filter((t: Transaction) => t && typeof t.desc === 'string' && typeof t.date === 'string' && typeof t.id === 'number' && typeof t.amount === 'number' && Number.isFinite(t.amount)) : []
+        };
+      } catch {
+        return { allowance: 0, transactions: [] as Transaction[] };
       }
-    }, []);
+    });
+    const [allowance, setAllowance] = useState<number>(initial.allowance);
+    const [transactions, setTransactions] = useState<Transaction[]>(initial.transactions);
 
     useEffect(() => {
-      localStorage.setItem('budget-data', JSON.stringify({ allowance,
-  transactions }));
+      try { localStorage.setItem('budget-data', JSON.stringify({ allowance, transactions })); } catch (error) { console.warn('Unable to save budget data', error); }
     }, [allowance, transactions]);
 
     const expenses = transactions.reduce((sum, t) => sum + (t.amount <
   0 ? Math.abs(t.amount) : 0), 0);
-    const netBalance = allowance - expenses;
+    const income = transactions.reduce((sum, t) => sum + Math.max(0, t.amount), 0);
+    const netBalance = allowance + income - expenses;
 
     const handleAddAllowance = () => {
       const val = prompt('Enter Monthly Allowance:');
-      if (val) setAllowance(parseFloat(val) || 0);
+      if (val === null || !val.trim()) return;
+      const amount = Number(val);
+      if (Number.isFinite(amount) && amount >= 0) setAllowance(amount);
+      else alert('Enter a valid non-negative allowance.');
     };
 
     const handleAddTransaction = () => {
       const desc = prompt('Description:');
       const amtStr = prompt('Amount (use negative for expenses, e.g.,-500):');
 
-      if (desc && amtStr) {
-        const amount = parseFloat(amtStr);
-        if (!isNaN(amount)) {
+      if (desc?.trim() && amtStr?.trim()) {
+        const amount = Number(amtStr);
+        if (Number.isFinite(amount) && amount !== 0) {
           setTransactions([...transactions, {
             id: Date.now(),
             date: new Date().toISOString().split('T')[0],
-            desc,
+            desc: desc.trim(),
             amount
           }]);
         }
@@ -63,13 +67,13 @@ import { useState, useEffect } from 'react';
   })}</p>
         </header>
 
-        <div className="grid grid-cols-[300px,1fr] gap-12">
+        <div className="grid grid-cols-1 md:grid-cols-[300px_1fr] gap-6 md:gap-12">
           {/* Sidebar */}
           <aside>
             <div className="bg-white p-6 rounded-lg border
   border-notion-border shadow-sm">
               <h2 className="text-sm font-semibold mb-4
-  text-black">Month Summary</h2>
+  text-black">Budget Summary</h2>
               <div className="space-y-4">
                 <div className="flex
   justify-between"><span>Allowance:</span> <span 
@@ -97,7 +101,7 @@ import { useState, useEffect } from 'react';
             <div className="bg-white p-6 rounded-lg border
   border-notion-border shadow-sm">
               <h2 className="text-sm font-semibold mb-6
-  text-black">Recent Transactions</h2>
+  text-black">Transactions</h2>
               <table className="w-full text-left">
                 <thead>
                   <tr className="text-xs uppercase border-b
