@@ -32,6 +32,17 @@ import { useState, useEffect } from 'react';
     const income = transactions.reduce((sum, t) => sum + Math.max(0, t.amount), 0);
     const netBalance = allowance + income - expenses;
 
+    const exportCsv = () => {
+      const cell = (value: string) => '"' + (/^[=+@\-\t\r\n]/.test(value) ? "'" + value : value).replace(/"/g, '""') + '"';
+      const csv = ['Date,Description,Amount', ...transactions.map(t => [cell(t.date), cell(t.desc), t.amount].join(','))].join('\r\n');
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'spendwise-transactions.csv';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
     const handleAddAllowance = () => {
       const val = prompt('Enter Monthly Allowance:');
       if (val === null || !val.trim()) return;
@@ -127,6 +138,7 @@ import { useState, useEffect } from 'react';
                   ))}
                 </tbody>
               </table>
+              <button type="button" className="mt-4 mr-4" disabled={!transactions.length} onClick={exportCsv}>Export CSV</button>
               <button
                 onClick={handleAddTransaction}
                 className="mt-4 flex items-center gap-2 text-sm
